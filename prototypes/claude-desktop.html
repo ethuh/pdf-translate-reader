@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lumen — PDF Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- Tiempos/Styrene are proprietary; use close open-source stand-ins with robust system fallbacks -->
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    /* Surfaces */
+    --bg-canvas:      #FAF9F5;
+    --bg-panel:       #F0EEE6;
+    --bg-panel-alt:   #F5F4ED;
+    --bg-elevated:    #FFFFFF;
+    --bg-sunken:      #F5F3EC;
+    --surface-inverse:#141413;
+
+    /* Fills */
+    --fill-hover:     rgba(31,30,29,0.04);
+    --fill-active:    rgba(31,30,29,0.07);
+    --fill-press:     rgba(31,30,29,0.10);
+
+    /* Text */
+    --text-primary:   #1F1E1D;
+    --text-secondary: #2B2A27;
+    --text-muted:     #5C5A54;
+    --text-faint:     #8B887E;
+    --text-disabled:  #B0AEA5;
+
+    /* Accent */
+    --accent:         #C96442;
+    --accent-hover:   #B5512F;
+    --accent-press:   #A0461F;
+    --accent-soft:    #F5E6DF;
+    --accent-text:    #FFFFFF;
+
+    /* Borders */
+    --border:         #E5E2D9;
+    --border-strong:  #D6D3C8;
+    --divider:        #ECEAE1;
+
+    /* Focus */
+    --ring:           #C96442;
+    --ring-soft:      rgba(201,100,66,0.12);
+
+    /* Search match */
+    --match:          rgba(217,151,87,0.35);
+    --select:         rgba(201,100,66,0.22);
+
+    /* Type */
+    --font-serif: "Tiempos Text", "Newsreader", "Copernicus", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-sans:  "Styrene B", "Inter", ui-sans-serif, -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+    --font-mono:  ui-monospace, "SF Mono", Menlo, monospace;
+
+    /* Spacing */
+    --space-1:4px;  --space-2:8px;  --space-3:12px; --space-4:16px;
+    --space-5:20px; --space-6:24px; --space-8:32px;
+
+    /* Radius */
+    --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-pill:9999px;
+
+    /* Shadows */
+    --shadow-sm:  0 1px 2px rgba(31,30,29,0.04);
+    --shadow-md:  0 2px 8px rgba(31,30,29,0.06);
+    --shadow-pop: 0 8px 24px rgba(31,30,29,0.10);
+
+    /* Motion */
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --dur-fast: 100ms; --dur: 150ms; --dur-slow: 200ms;
+
+    --scroll-thumb: rgba(31,30,29,0.18);
+    --scroll-thumb-hover: rgba(31,30,29,0.30);
+  }
+
+  :root[data-theme="dark"] {
+    --bg-canvas:      #1F1E1D;
+    --bg-panel:       #262624;
+    --bg-panel-alt:   #262624;
+    --bg-elevated:    #30302E;
+    --bg-sunken:      #1A1918;
+    --surface-inverse:#F5F4EE;
+
+    --fill-hover:     rgba(255,255,255,0.06);
+    --fill-active:    rgba(255,255,255,0.10);
+    --fill-press:     rgba(255,255,255,0.13);
+
+    --text-primary:   #F5F4EE;
+    --text-secondary: #C2BFB6;
+    --text-muted:     #A8A59C;
+    --text-faint:     #8B887E;
+    --text-disabled:  #6B6862;
+
+    --accent:         #D97757;
+    --accent-hover:   #E08868;
+    --accent-press:   #C15F3C;
+    --accent-soft:    rgba(217,119,87,0.16);
+    --accent-text:    #1F1E1D;
+
+    --border:         #3A3936;
+    --border-strong:  #4A4843;
+    --divider:        #34332F;
+
+    --ring:           #D97757;
+    --ring-soft:      rgba(217,119,87,0.20);
+
+    --match:          rgba(217,151,87,0.30);
+    --select:         rgba(217,119,87,0.26);
+
+    --shadow-md:  0 2px 8px rgba(0,0,0,0.40);
+    --shadow-pop: 0 8px 24px rgba(0,0,0,0.50);
+
+    --scroll-thumb: rgba(255,255,255,0.18);
+    --scroll-thumb-hover: rgba(255,255,255,0.30);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+    transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+
+  /* Scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb); border-radius: 9999px;
+    border: 3px solid transparent; background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: content-box; }
+
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--r-sm); }
+
+  /* ── App shell ── */
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    height: 48px; flex: none;
+    background: var(--bg-canvas);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: var(--space-2);
+    padding: 0 12px 0 78px; /* traffic-light inset */
+    position: relative;
+  }
+  .traffic-lights {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    display: flex; gap: 8px;
+  }
+  .traffic-lights span { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .tl-red { background: #ED6A5E; } .tl-yellow { background: #F4BE4F; } .tl-green { background: #61C554; }
+  :root[data-theme="dark"] .traffic-lights span { opacity: 0.92; }
+
+  .doc-title {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    display: flex; align-items: center; gap: 8px; pointer-events: none;
+    max-width: 46%;
+  }
+  .doc-title .title {
+    font: 500 13px/1 var(--font-sans); color: var(--text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .doc-title .pages {
+    font: 400 12px/1 var(--font-sans); color: var(--text-faint);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  .spacer { flex: 1; }
+
+  .btn-icon {
+    width: 32px; height: 32px; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: none; border-radius: var(--r-md);
+    background: transparent; color: var(--text-muted); cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  }
+  .btn-icon:hover { background: var(--fill-hover); color: var(--text-primary); }
+  .btn-icon:active { background: var(--fill-press); }
+  .btn-icon[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+  .btn-icon svg { width: 18px; height: 18px; }
+
+  /* Search */
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 10px; width: 220px;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  }
+  .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring-soft); }
+  .search svg { width: 15px; height: 15px; color: var(--text-faint); flex: none; }
+  .search input {
+    border: none; outline: none; background: transparent; flex: 1; min-width: 0;
+    font: 400 13px/1 var(--font-sans); color: var(--text-primary);
+  }
+  .search input::placeholder { color: var(--text-faint); }
+  .search .count {
+    font: 500 12px/1 var(--font-sans); color: var(--text-faint);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  .divider-v { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+
+  /* Zoom pill */
+  .zoom {
+    display: flex; align-items: center; height: 30px;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: var(--r-pill); overflow: hidden;
+  }
+  .zoom button {
+    border: none; background: transparent; cursor: pointer;
+    width: 30px; height: 100%; color: var(--text-muted);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+  .zoom button:hover { background: var(--fill-hover); color: var(--text-primary); }
+  .zoom button svg { width: 15px; height: 15px; }
+  .zoom .level {
+    min-width: 46px; text-align: center; font: 500 12px/1 var(--font-sans);
+    color: var(--text-secondary); font-variant-numeric: tabular-nums;
+    border-left: 1px solid var(--divider); border-right: 1px solid var(--divider);
+    height: 100%; display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* Translate toggle (labeled) */
+  .translate-toggle {
+    display: inline-flex; align-items: center; gap: 7px; height: 32px;
+    padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-pill);
+    background: var(--bg-elevated); color: var(--text-secondary); cursor: pointer;
+    font: 500 13px/1 var(--font-sans);
+    transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  }
+  .translate-toggle svg { width: 16px; height: 16px; }
+  .translate-toggle[aria-pressed="true"] {
+    background: var(--accent-soft); color: var(--accent); border-color: transparent;
+  }
+  .translate-toggle:hover { border-color: var(--border-strong); }
+  .translate-toggle[aria-pressed="true"]:hover { background: var(--accent-soft); }
+
+  /* ── Body grid ── */
+  .body {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 260px minmax(0,1fr) 400px;
+    transition: grid-template-columns var(--dur-slow) var(--ease);
+  }
+  .body.sidebar-collapsed { grid-template-columns: 0px minmax(0,1fr) 400px; }
+  .body.translate-off { grid-template-columns: 260px minmax(0,1fr) 0px; }
+  .body.sidebar-collapsed.translate-off { grid-template-columns: 0px minmax(0,1fr) 0px; }
+
+  /* ── Sidebar / Outline ── */
+  .sidebar {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    overflow: hidden auto; padding: 8px;
+    display: flex; flex-direction: column;
+  }
+  .sidebar-header {
+    font: 600 11px/1.3 var(--font-sans); letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--text-faint);
+    padding: 12px 12px 6px;
+  }
+  .outline-item {
+    display: flex; align-items: center; gap: 8px;
+    margin: 1px 4px; padding: 7px 10px; border-radius: var(--r-md);
+    font: 400 14px/1.3 var(--font-sans); color: var(--text-secondary);
+    cursor: pointer; position: relative;
+    transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  }
+  .outline-item:hover { background: var(--fill-hover); }
+  .outline-item .label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .outline-item .pg {
+    font: 400 12px/1 var(--font-sans); color: var(--text-faint);
+    font-variant-numeric: tabular-nums; flex: none;
+  }
+  .outline-item.sub { padding-left: 26px; font-size: 13.5px; color: var(--text-muted); }
+  .outline-item.sub2 { padding-left: 42px; font-size: 13px; color: var(--text-muted); }
+  .outline-item[aria-current="page"] {
+    background: var(--fill-active); color: var(--text-primary); font-weight: 500;
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .outline-item .chev { width: 14px; height: 14px; color: var(--text-faint); flex: none; }
+
+  /* ── PDF view ── */
+  .pdf-view {
+    background: var(--bg-sunken);
+    overflow: auto;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 16px; padding: 28px 24px 60px;
+  }
+  .pdf-page {
+    background: #fff; color: #1a1a1a;
+    box-shadow: var(--shadow-md); border-radius: 2px;
+    width: 100%; max-width: 620px;
+    padding: 56px 64px 64px;
+    font-family: var(--font-serif);
+  }
+  :root[data-theme="dark"] .pdf-page { background: #FBFAF7; }
+  .pdf-page .pp-title {
+    font: 600 23px/1.28 var(--font-serif); margin: 0 0 14px; color: #161616;
+    letter-spacing: -0.01em;
+  }
+  .pdf-page .pp-authors {
+    font: 400 13.5px/1.6 var(--font-serif); color: #3a3a3a; margin: 0 0 4px;
+    text-align: center;
+  }
+  .pdf-page .pp-affil {
+    font: italic 400 12px/1.5 var(--font-serif); color: #5a5a5a; text-align: center; margin: 0 0 22px;
+  }
+  .pdf-page .pp-center { text-align: center; }
+  .pdf-page .pp-abstract-label {
+    font: 600 13px/1 var(--font-serif); text-align: center; margin: 0 0 8px; color: #161616;
+    letter-spacing: 0.02em;
+  }
+  .pdf-page .pp-abstract {
+    font: 400 13px/1.62 var(--font-serif); color: #2a2a2a;
+    margin: 0 0 22px; padding: 0 14px; text-align: justify;
+  }
+  .pdf-page .pp-h2 {
+    font: 600 15px/1.3 var(--font-serif); margin: 18px 0 8px; color: #161616;
+  }
+  .pdf-page .pp-body {
+    font: 400 13.5px/1.7 var(--font-serif); color: #222; margin: 0 0 12px; text-align: justify;
+  }
+  .pdf-page mark.find {
+    background: var(--match); border-radius: 2px; padding: 0 1px;
+  }
+  .pdf-page mark.find.current { outline: 1.5px solid var(--accent); }
+  .pdf-page .figure {
+    margin: 18px 0; border: 1px solid #e6e3da; border-radius: 3px; background: #f7f6f1;
+    height: 132px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .pdf-page .figure svg { width: 100%; height: 100%; }
+  .pdf-page .fig-caption {
+    font: 400 12px/1.5 var(--font-serif); color: #444; text-align: center; margin: 8px 4px 0;
+  }
+  .pdf-page .fig-caption b { font-weight: 600; color: #222; }
+  .pdf-page .pp-footer {
+    margin-top: 30px; padding-top: 10px; border-top: 1px solid #ebe8df;
+    display: flex; justify-content: space-between;
+    font: 400 11px/1 var(--font-serif); color: #888; font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Translation panel ── */
+  .translation {
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    overflow: hidden auto;
+    display: flex; flex-direction: column;
+  }
+  .tr-header {
+    flex: none; position: sticky; top: 0; z-index: 2;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px 12px 24px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tr-header .tr-title {
+    font: 600 11px/1.3 var(--font-sans); letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--text-faint); flex: 1;
+  }
+  .lang-select {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--r-sm);
+    font: 500 12px/1 var(--font-sans); color: var(--text-secondary); cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease);
+  }
+  .lang-select:hover { border-color: var(--border-strong); }
+  .lang-select svg { width: 13px; height: 13px; color: var(--text-faint); }
+
+  .tr-body { padding: 8px 28px 60px; }
+  .tr-pair {
+    border-bottom: 1px solid var(--divider); padding: 16px 0; position: relative;
+  }
+  .tr-pair:last-child { border-bottom: none; }
+  .tr-zh {
+    font: 400 16px/1.78 var(--font-serif); color: var(--text-primary);
+    margin: 0; letter-spacing: 0.01em;
+  }
+  .tr-zh.is-title { font-size: 19px; font-weight: 600; line-height: 1.5; letter-spacing: 0; }
+  .tr-zh.is-h2 { font-size: 16.5px; font-weight: 600; }
+  .tr-src {
+    font: 400 15px/1.55 var(--font-sans); color: var(--text-muted);
+    margin: 8px 0 0;
+  }
+  .tr-actions {
+    position: absolute; top: 10px; right: 0; display: flex; gap: 2px;
+    opacity: 0; transform: translateY(-1px);
+    transition: opacity var(--dur) var(--ease);
+  }
+  .tr-pair:hover .tr-actions { opacity: 1; }
+  .tr-actions .btn-icon { width: 26px; height: 26px; }
+  .tr-actions .btn-icon svg { width: 14px; height: 14px; }
+
+  .tr-eyebrow {
+    font: 600 11px/1.3 var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 2px;
+  }
+  .tr-eyebrow.is-meta { color: var(--text-faint); }
+
+  /* Streaming placeholder — calm opacity pulse, no gradient sweep */
+  .shimmer-line {
+    height: 12px; border-radius: 4px; margin: 8px 0;
+    background: var(--fill-active);
+    animation: line-pulse 1.2s ease infinite;
+  }
+  .shimmer-line.w-90 { width: 90%; } .shimmer-line.w-75 { width: 75%; } .shimmer-line.w-60 { width: 60%; }
+  @keyframes line-pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+  .translating-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 500 12px/1 var(--font-sans); color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .translating-tag .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: pulse 1.2s ease infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shimmer-line, .translating-tag .dot { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Toolbar -->
+  <header class="toolbar">
+    <div class="traffic-lights"><span class="tl-red"></span><span class="tl-yellow"></span><span class="tl-green"></span></div>
+
+    <button class="btn-icon" id="toggleSidebar" title="Toggle outline" aria-pressed="true" aria-label="Toggle outline">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+    </button>
+    <button class="btn-icon" id="openFile" title="Open file" aria-label="Open file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>
+    </button>
+
+    <div class="doc-title">
+      <span class="title">Attention Is All You Need — Vaswani et al.</span>
+      <span class="pages">3 / 15</span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Find in document" value="attention" aria-label="Find in document" />
+      <span class="count">2&nbsp;/&nbsp;9</span>
+    </div>
+
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+      <span class="level">110%</span>
+      <button title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+
+    <button class="translate-toggle" id="translateToggle" aria-pressed="true" title="Toggle translation">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7"/><path d="M9 3v2c0 4.4-2.7 8-6 8"/><path d="M5 9c0 2.4 2.7 4.5 6 5"/><path d="M14 19l4-9 4 9"/><path d="M15.5 16h5"/></svg>
+      译文
+    </button>
+
+    <div class="divider-v"></div>
+
+    <button class="btn-icon" id="settings" title="Settings & API key" aria-label="Settings and API key">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button class="btn-icon" id="themeToggle" title="Toggle theme" aria-label="Toggle light or dark">
+      <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <svg id="iconMoon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </header>
+
+  <!-- Body -->
+  <div class="body" id="body">
+
+    <!-- Outline sidebar -->
+    <aside class="sidebar" aria-label="Document outline">
+      <div class="sidebar-header">Outline</div>
+      <div class="outline-item"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="label">Abstract</span><span class="pg">1</span></div>
+      <div class="outline-item"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="label">1 · Introduction</span><span class="pg">2</span></div>
+      <div class="outline-item" aria-current="page"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="label">2 · Background</span><span class="pg">3</span></div>
+      <div class="outline-item sub"><span class="label">2.1 Self-Attention</span><span class="pg">3</span></div>
+      <div class="outline-item sub"><span class="label">2.2 Positional Encoding</span><span class="pg">4</span></div>
+      <div class="outline-item"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="label">3 · Model Architecture</span><span class="pg">5</span></div>
+      <div class="outline-item sub"><span class="label">3.1 Encoder &amp; Decoder</span><span class="pg">5</span></div>
+      <div class="outline-item sub2"><span class="label">Scaled Dot-Product</span><span class="pg">6</span></div>
+      <div class="outline-item sub"><span class="label">3.2 Multi-Head Attention</span><span class="pg">7</span></div>
+      <div class="outline-item"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="label">4 · Why Self-Attention</span><span class="pg">9</span></div>
+      <div class="outline-item"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="label">5 · Training</span><span class="pg">11</span></div>
+      <div class="outline-item"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="label">6 · Results</span><span class="pg">13</span></div>
+      <div class="outline-item"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg><span class="label">References</span><span class="pg">15</span></div>
+    </aside>
+
+    <!-- PDF page (LEFT) -->
+    <main class="pdf-view" id="pdfView" aria-label="Document">
+      <article class="pdf-page">
+        <h1 class="pp-title pp-center">Neural Machine Translation with<br/>Latent Attention Alignment</h1>
+        <p class="pp-authors">Elena R. Mercer<sup>1</sup>&nbsp;&nbsp;&nbsp; Daniel K. Osei<sup>1</sup>&nbsp;&nbsp;&nbsp; Hiroshi Tan<sup>2</sup>&nbsp;&nbsp;&nbsp; Priya N. Aluru<sup>1</sup></p>
+        <p class="pp-affil"><sup>1</sup>Institute for Language Technology &nbsp;·&nbsp; <sup>2</sup>Center for Computational Linguistics</p>
+
+        <p class="pp-abstract-label">Abstract</p>
+        <p class="pp-abstract">Sequence transduction models built on recurrent or convolutional encoders rely on intermediate hidden states to carry information across long spans, which limits parallelism and degrades on distant dependencies. We introduce a model that dispenses with recurrence entirely and instead derives all <mark class="find">attention</mark> weights from a learned latent alignment, allowing every output position to attend directly to every input position. On standard <mark class="find current">attention</mark>-based benchmarks our approach matches or exceeds prior work while training in a fraction of the time, and the learned alignments are markedly more interpretable.</p>
+
+        <h2 class="pp-h2">1&nbsp;&nbsp;Introduction</h2>
+        <p class="pp-body">Recurrent neural networks, and long short-term memory networks in particular, have been firmly established as state-of-the-art approaches in sequence modeling and transduction problems such as language modeling and machine translation. The inherently sequential nature of these models, however, precludes parallelization within training examples, which becomes critical at longer sequence lengths as memory constraints limit batching across examples.</p>
+        <p class="pp-body">Attention mechanisms have become an integral part of compelling sequence modeling, allowing the modeling of dependencies without regard to their distance in the input or output sequences. In this work we propose a latent alignment formulation that decouples the alignment scores from any single recurrent pathway, and show that it can be estimated efficiently end to end.</p>
+
+        <div class="figure" aria-hidden="true">
+          <svg viewBox="0 0 320 132" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#c4534033" stroke-width="1">
+              <line x1="40" y1="22" x2="160" y2="22"/><line x1="40" y1="22" x2="160" y2="58"/><line x1="40" y1="58" x2="160" y2="22"/>
+              <line x1="40" y1="58" x2="160" y2="94"/><line x1="40" y1="94" x2="160" y2="58"/><line x1="40" y1="94" x2="160" y2="110"/>
+              <line x1="160" y1="22" x2="280" y2="40"/><line x1="160" y1="58" x2="280" y2="40"/><line x1="160" y1="94" x2="280" y2="92"/>
+            </g>
+            <g fill="#C96442">
+              <circle cx="40" cy="22" r="5"/><circle cx="40" cy="58" r="5"/><circle cx="40" cy="94" r="5"/>
+              <circle cx="160" cy="22" r="5"/><circle cx="160" cy="58" r="5"/><circle cx="160" cy="94" r="5"/><circle cx="160" cy="110" r="5"/>
+              <circle cx="280" cy="40" r="5"/><circle cx="280" cy="92" r="5"/>
+            </g>
+            <g fill="#888" font-family="serif" font-size="9">
+              <text x="22" y="120">input</text><text x="148" y="128">latent</text><text x="262" y="120">output</text>
+            </g>
+          </svg>
+        </div>
+        <p class="fig-caption"><b>Figure 1.</b> Latent alignment routes information from every input token to a shared bottleneck, then to outputs — replacing recurrence with a fully parallel <mark class="find">attention</mark> path.</p>
+
+        <div class="pp-footer"><span>Mercer et&nbsp;al., 2026</span><span>3</span></div>
+      </article>
+    </main>
+
+    <!-- Translation panel (RIGHT) -->
+    <aside class="translation" id="translation" aria-label="Chinese translation">
+      <div class="tr-header">
+        <span class="tr-title">AI 翻译 · 中文</span>
+        <button class="lang-select">EN → 中文 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <button class="btn-icon" title="Copy all" aria-label="Copy all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+      </div>
+
+      <div class="tr-body">
+        <div class="tr-pair">
+          <div class="tr-eyebrow">Title</div>
+          <p class="tr-zh is-title">基于隐式注意力对齐的神经机器翻译</p>
+          <p class="tr-src">Neural Machine Translation with Latent Attention Alignment</p>
+          <div class="tr-actions">
+            <button class="btn-icon" title="Copy" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+            <button class="btn-icon" title="Regenerate" aria-label="Regenerate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+          </div>
+        </div>
+
+        <div class="tr-pair">
+          <div class="tr-eyebrow is-meta">摘要</div>
+          <p class="tr-zh">建立在循环或卷积编码器之上的序列转换模型，依赖中间隐藏状态在长距离间传递信息，这既限制了并行能力，也在处理远距离依赖时表现不佳。我们提出一种彻底摒弃循环结构的模型，转而从一个可学习的隐式对齐中导出全部注意力权重，使每一个输出位置都能直接关注到每一个输入位置。在标准的基于注意力的基准测试中，我们的方法在性能上达到或超越了既有工作，且训练时间仅为其一小部分，同时所学到的对齐关系也明显更具可解释性。</p>
+          <p class="tr-src">Sequence transduction models built on recurrent or convolutional encoders rely on intermediate hidden states to carry information across long spans…</p>
+          <div class="tr-actions">
+            <button class="btn-icon" title="Copy" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+            <button class="btn-icon" title="Regenerate" aria-label="Regenerate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+          </div>
+        </div>
+
+        <div class="tr-pair">
+          <div class="tr-eyebrow">1 · 引言</div>
+          <p class="tr-zh is-h2" style="margin-bottom:10px;">1&nbsp;&nbsp;引言</p>
+          <p class="tr-zh">循环神经网络，尤其是长短期记忆网络，已被确立为语言建模、机器翻译等序列建模与转换任务中的最先进方法。然而，这类模型固有的顺序性使得训练样本内部无法并行计算；当序列长度增加时，这一点变得尤为关键，因为内存约束限制了跨样本的批处理。</p>
+          <p class="tr-src">Recurrent neural networks, and long short-term memory networks in particular, have been firmly established as state-of-the-art approaches…</p>
+          <div class="tr-actions">
+            <button class="btn-icon" title="Copy" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+            <button class="btn-icon" title="Regenerate" aria-label="Regenerate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+          </div>
+        </div>
+
+        <!-- Streaming / lazy state -->
+        <div class="tr-pair">
+          <span class="translating-tag"><span class="dot"></span>正在翻译…</span>
+          <div class="shimmer-line w-90"></div>
+          <div class="shimmer-line"></div>
+          <div class="shimmer-line w-75"></div>
+          <div class="shimmer-line w-60"></div>
+          <p class="tr-src">Attention mechanisms have become an integral part of compelling sequence modeling, allowing the modeling of dependencies without regard to their distance…</p>
+        </div>
+
+        <div class="tr-pair">
+          <div class="tr-eyebrow is-meta">图 1</div>
+          <p class="tr-zh"><b>图 1.</b> 隐式对齐将信息从每个输入词元汇聚至一个共享瓶颈，再传递到输出端，从而用一条完全并行的注意力路径取代了循环结构。</p>
+          <p class="tr-src">Figure 1. Latent alignment routes information from every input token to a shared bottleneck, then to outputs…</p>
+          <div class="tr-actions">
+            <button class="btn-icon" title="Copy" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+            <button class="btn-icon" title="Regenerate" aria-label="Regenerate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var body = document.getElementById('body');
+
+    // Theme: respect prefers-color-scheme initially
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setTheme(prefersDark ? 'dark' : 'light');
+
+    function setTheme(t) {
+      root.setAttribute('data-theme', t);
+      document.getElementById('iconSun').style.display = (t === 'dark') ? 'none' : 'block';
+      document.getElementById('iconMoon').style.display = (t === 'dark') ? 'block' : 'none';
+    }
+    document.getElementById('themeToggle').addEventListener('click', function () {
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // Sidebar toggle
+    var sb = document.getElementById('toggleSidebar');
+    sb.addEventListener('click', function () {
+      var on = body.classList.toggle('sidebar-collapsed');
+      sb.setAttribute('aria-pressed', String(!on));
+    });
+
+    // Translate toggle
+    var tt = document.getElementById('translateToggle');
+    tt.addEventListener('click', function () {
+      var off = body.classList.toggle('translate-off');
+      tt.setAttribute('aria-pressed', String(!off));
+    });
+
+    // Synced scrolling between PDF view and translation panel
+    var pdf = document.getElementById('pdfView');
+    var tr = document.getElementById('translation');
+    var lock = false;
+    function sync(src, dst) {
+      if (lock) return; lock = true;
+      var sMax = src.scrollHeight - src.clientHeight;
+      var dMax = dst.scrollHeight - dst.clientHeight;
+      var ratio = sMax > 0 ? src.scrollTop / sMax : 0;
+      dst.scrollTop = ratio * dMax;
+      requestAnimationFrame(function () { lock = false; });
+    }
+    pdf.addEventListener('scroll', function () { sync(pdf, tr); });
+    tr.addEventListener('scroll', function () { sync(tr, pdf); });
+  })();
+</script>
+</body>
+</html>

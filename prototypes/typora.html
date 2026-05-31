@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lumen — PDF Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    /* Surfaces */
+    --bg-color: #ffffff;
+    --side-bar-bg-color: #fafafa;
+    --page-gutter-bg: #fafafa;
+    --fill-code: #f3f4f4;
+    --fill-block: #f8f8f8;
+
+    /* Text */
+    --text-color: #333333;
+    --control-text-color: #777777;
+    --md-char-color: #c7c5c5;
+    --meta-content-color: #5b808d;
+
+    /* Accent */
+    --primary-color: #428bca;
+    --primary-btn-border: #285e8e;
+    --link-color: #4183c4;
+
+    /* Lines */
+    --hairline: #eee;
+    --rule-color: #e7e7e7;
+    --hairline-table: #dfe2e5;
+    --divider: #e5e5e5;
+    --panel-border: #ddd;
+    --window-border: 1px solid #eee;
+
+    /* States */
+    --active-file-bg-color: #eeeeee;
+    --active-file-border-color: #777777;
+    --item-hover-bg-color: rgba(229, 229, 229, 0.59);
+
+    /* Shadows */
+    --shadow-page: 0 1px 4px rgba(0, 0, 0, 0.12);
+    --shadow-panel: 0 2px 8px rgba(0, 0, 0, 0.10);
+
+    /* Fonts */
+    --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Arial", sans-serif;
+    --body-font: "Open Sans", "Clear Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --serif-font: "PT Serif", "Times New Roman", Times, serif;
+    --cn-font: "Noto Serif SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+    /* PDF skeleton */
+    --skel-color: #e9eaec;
+  }
+
+  :root[data-theme="dark"] {
+    --bg-color: #363b40;
+    --side-bar-bg-color: #2e3033;
+    --page-gutter-bg: #2e3033;
+    --fill-code: rgba(0, 0, 0, 0.05);
+    --fill-block: #333333;
+
+    --text-color: #b8bfc6;
+    --control-text-color: #b7b7b7;
+    --md-char-color: #6a7075;
+    --meta-content-color: #8aa6b1;
+
+    --primary-color: #6dc1e7;
+    --primary-btn-border: #4a8aa8;
+    --link-color: #6dc1e7;
+
+    --hairline: #474d54;
+    --rule-color: #474d54;
+    --hairline-table: #474d54;
+    --divider: #474d54;
+    --panel-border: #555;
+    --window-border: 1px solid #555;
+
+    --active-file-bg-color: rgb(34, 34, 34);
+    --active-file-border-color: #8d8df0;
+    --item-hover-bg-color: rgba(112, 113, 125, 0.45);
+
+    --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.45);
+    --shadow-panel: 0 2px 10px rgba(0, 0, 0, 0.45);
+
+    --skel-color: #44494e;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: var(--ui-font);
+    font-size: 13px;
+    color: var(--text-color);
+    background: var(--bg-color);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    height: 40px;
+    flex: 0 0 40px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px;
+    background: var(--bg-color);
+    border-bottom: 1px solid var(--hairline);
+    user-select: none;
+  }
+  .toolbar-left,
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .toolbar-center {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .doc-title {
+    font-size: 13px;
+    color: var(--control-text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 360px;
+  }
+  .doc-title .doc-page {
+    color: var(--md-char-color);
+    font-variant-numeric: tabular-nums;
+    margin-left: 6px;
+  }
+
+  .traffic {
+    display: flex;
+    gap: 8px;
+    padding: 0 8px 0 4px;
+  }
+  .traffic span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .traffic .r { background: #ff5f57; }
+  .traffic .y { background: #febc2e; }
+  .traffic .g { background: #28c840; }
+
+  .btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: var(--control-text-color);
+    border-radius: 4px;
+    opacity: 0.72;
+    cursor: default;
+    padding: 0;
+    transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  }
+  .btn-icon:hover {
+    background: var(--item-hover-bg-color);
+    color: var(--text-color);
+    opacity: 1;
+  }
+  .btn-icon:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+  .btn-icon.active {
+    color: var(--primary-color);
+    opacity: 1;
+  }
+  .btn-icon svg { width: 16px; height: 16px; display: block; }
+
+  /* Translate toggle */
+  .translate-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--control-text-color);
+    font-size: 12px;
+    cursor: default;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .translate-toggle:hover { background: var(--item-hover-bg-color); }
+  .translate-toggle:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+  .translate-toggle.on {
+    color: #fff;
+    background: var(--primary-color);
+    border-color: var(--primary-btn-border);
+  }
+  :root[data-theme="dark"] .translate-toggle.on { color: #1c2226; }
+  .translate-toggle svg { width: 14px; height: 14px; }
+
+  /* Search field */
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 8px;
+    width: 13px;
+    height: 13px;
+    color: var(--md-char-color);
+    pointer-events: none;
+  }
+  .search-input {
+    height: 26px;
+    width: 200px;
+    padding: 0 26px 0 26px;
+    font-size: 12px;
+    font-family: var(--ui-font);
+    background: var(--bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    transition: border-color 0.15s ease;
+  }
+  .search-input::placeholder { color: var(--md-char-color); }
+  .search-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+  }
+  .search-count {
+    position: absolute;
+    right: 8px;
+    font-size: 11px;
+    color: var(--md-char-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Body ---------- */
+  .body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: 280px;
+    flex: 0 0 280px;
+    background: var(--side-bar-bg-color);
+    border-right: var(--window-border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+  .app.sidebar-collapsed .sidebar {
+    width: 0;
+    flex-basis: 0;
+    border-right: 0;
+  }
+  .sidebar-head {
+    height: 44px;
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .sidebar-tab {
+    font-size: 13px;
+    color: var(--control-text-color);
+    cursor: default;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+  }
+  .sidebar-tab:hover { color: var(--text-color); }
+  .sidebar-tab.active {
+    color: var(--text-color);
+    font-weight: 600;
+  }
+  .outline {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0 30px;
+  }
+  .outline-label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--md-char-color);
+    padding: 6px 16px 4px;
+  }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 5px 16px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--control-text-color);
+    border-left: 2px solid transparent;
+    cursor: default;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .sidebar-item:hover { background: var(--item-hover-bg-color); }
+  .sidebar-item.active {
+    background: var(--active-file-bg-color);
+    color: var(--text-color);
+    border-left: 2px solid var(--active-file-border-color);
+  }
+  .sidebar-item.lvl2 { padding-left: 32px; font-size: 12.5px; }
+  .sidebar-item.lvl3 { padding-left: 48px; font-size: 12.5px; }
+  .sidebar-item .pg {
+    margin-left: auto;
+    color: var(--md-char-color);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    padding-left: 8px;
+  }
+
+  /* ---------- Reading region ---------- */
+  .reader {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+  }
+
+  /* PDF gutter */
+  .page-gutter {
+    flex: 1 1 56%;
+    min-width: 0;
+    background: var(--page-gutter-bg);
+    overflow-y: auto;
+    padding: 30px 30px 100px;
+  }
+  .pdf-page {
+    background: #ffffff;
+    max-width: 720px;
+    margin: 0 auto 24px;
+    box-shadow: var(--shadow-page);
+    border-radius: 2px;
+    padding: 56px 60px 64px;
+    color: #2a2a2a;
+    font-family: var(--serif-font);
+  }
+  :root[data-theme="dark"] .pdf-page {
+    background: #f6f5f2;
+    color: #2a2a2a;
+  }
+  .pdf-title {
+    font-family: var(--serif-font);
+    font-size: 21px;
+    line-height: 1.3;
+    font-weight: 700;
+    text-align: center;
+    margin: 0 0 16px;
+    color: #1a1a1a;
+  }
+  .pdf-authors {
+    text-align: center;
+    font-size: 12.5px;
+    color: #3a3a3a;
+    margin-bottom: 4px;
+  }
+  .pdf-affil {
+    text-align: center;
+    font-size: 11px;
+    font-style: italic;
+    color: #6a6a6a;
+    margin-bottom: 26px;
+  }
+  .pdf-abstract-label {
+    text-align: center;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+    color: #2a2a2a;
+  }
+  .pdf-abstract {
+    font-size: 12px;
+    line-height: 1.62;
+    text-align: justify;
+    margin: 0 28px 26px;
+    color: #2e2e2e;
+  }
+  .pdf-h2 {
+    font-family: var(--serif-font);
+    font-size: 13.5px;
+    font-weight: 700;
+    margin: 22px 0 9px;
+    color: #1a1a1a;
+  }
+  .pdf-body {
+    font-size: 12.5px;
+    line-height: 1.66;
+    text-align: justify;
+    margin: 0 0 12px;
+    color: #2c2c2c;
+    text-indent: 1.4em;
+  }
+  .pdf-body:first-letter { }
+  .pdf-figure {
+    margin: 22px 0 8px;
+    text-align: center;
+  }
+  .fig-box {
+    height: 120px;
+    border: 1px solid #d8d8d8;
+    border-radius: 2px;
+    background:
+      repeating-linear-gradient(135deg, #f0f0f0 0 8px, #f7f7f7 8px 16px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 30px;
+  }
+  .fig-bar {
+    width: 26px;
+    background: #9bb8d3;
+    border-radius: 1px;
+  }
+  .fig-bar:nth-child(2) { background: #c2d2e2; }
+  .fig-bar:nth-child(3) { background: #6f97bd; }
+  .fig-bar:nth-child(4) { background: #aac1d8; }
+  .fig-bar:nth-child(5) { background: #87a9cb; }
+  .fig-caption {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #4a4a4a;
+    margin-top: 10px;
+    text-align: justify;
+  }
+  .fig-caption b { font-weight: 700; color: #1a1a1a; }
+
+  .page-foot {
+    margin-top: 30px;
+    padding-top: 8px;
+    border-top: 1px solid #ececec;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #9a9a9a;
+    font-family: var(--ui-font);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Translation panel ---------- */
+  .translation-panel {
+    flex: 1 1 44%;
+    min-width: 360px;
+    max-width: 480px;
+    background: var(--bg-color);
+    border-left: 1px solid var(--hairline);
+    overflow-y: auto;
+    padding: 30px 40px 100px;
+    font-family: var(--cn-font);
+    line-height: 1.78;
+    color: var(--text-color);
+  }
+  .app.translate-off .translation-panel { display: none; }
+  .app.translate-off .page-gutter { flex-basis: 100%; }
+
+  .tr-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--ui-font);
+    font-size: 11px;
+    color: var(--control-text-color);
+    background: var(--item-hover-bg-color);
+    border-radius: 8px;
+    padding: 2px 8px;
+    margin-bottom: 22px;
+  }
+  .tr-tag .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--primary-color);
+  }
+  .tr-title {
+    font-family: var(--cn-font);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    margin: 0 0 14px;
+    color: var(--text-color);
+  }
+  .tr-authors {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--control-text-color);
+    margin-bottom: 4px;
+    font-family: var(--cn-font);
+  }
+  .tr-affil {
+    text-align: center;
+    font-size: 11px;
+    color: var(--md-char-color);
+    margin-bottom: 24px;
+    font-family: var(--cn-font);
+  }
+  .tr-abstract-label {
+    text-align: center;
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 8px;
+    color: var(--text-color);
+  }
+  .tr-abstract {
+    font-size: 14px;
+    line-height: 1.85;
+    margin: 0 0 24px;
+    color: var(--text-color);
+    text-align: justify;
+  }
+  .tr-h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 22px 0 10px;
+    color: var(--text-color);
+  }
+  .tr-body {
+    font-size: 14.5px;
+    line-height: 1.85;
+    margin: 0 0 16px;
+    color: var(--text-color);
+    text-align: justify;
+  }
+  .tr-caption {
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--control-text-color);
+    margin-top: 12px;
+    text-align: justify;
+  }
+  .tr-caption b { color: var(--text-color); font-weight: 600; }
+
+  /* alignment highlight on hover (synced feel) */
+  .align {
+    border-radius: 3px;
+    margin-left: -8px;
+    margin-right: -8px;
+    padding: 2px 8px;
+    transition: background-color 0.15s ease;
+  }
+  .align:hover { background: var(--fill-block); }
+
+  /* Streaming: static skeleton — no animation (Typora is still) */
+  .tr-streaming {
+    margin: 0 0 16px;
+  }
+  .skel-line {
+    height: 13px;
+    border-radius: 3px;
+    margin-bottom: 9px;
+    background: var(--skel-color);
+  }
+  .skel-line.w90 { width: 96%; }
+  .skel-line.w80 { width: 82%; }
+  .skel-line.w60 { width: 58%; }
+  .streaming-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--ui-font);
+    font-size: 11px;
+    color: var(--control-text-color);
+    margin-bottom: 10px;
+  }
+  .streaming-label .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--primary-color);
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.16);
+    border-radius: 5px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.30); background-clip: padding-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  :root[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(230, 230, 230, 0.28); background-clip: padding-box; }
+  :root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(230, 230, 230, 0.50); background-clip: padding-box; }
+
+  /* Settings popover */
+  .popover {
+    position: absolute;
+    top: 44px;
+    right: 8px;
+    width: 280px;
+    background: var(--bg-color);
+    border: 1px solid var(--panel-border);
+    border-radius: 5px;
+    box-shadow: var(--shadow-panel);
+    padding: 14px;
+    z-index: 40;
+    font-family: var(--ui-font);
+    display: none;
+  }
+  .popover.open { display: block; }
+  .popover h4 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+  .popover .sub {
+    font-size: 11px;
+    color: var(--md-char-color);
+    margin-bottom: 12px;
+  }
+  .field-label {
+    display: block;
+    font-size: 11px;
+    color: var(--control-text-color);
+    margin: 10px 0 4px;
+  }
+  .text-input {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-family: var(--ui-font);
+    color: var(--text-color);
+    background: var(--bg-color);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+  }
+  .text-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+  }
+  select.text-input { appearance: none; cursor: default; }
+  .pop-divider {
+    border: 0;
+    border-top: 1px solid var(--divider);
+    opacity: 0.5;
+    margin: 14px 0;
+  }
+  .btn-primary {
+    width: 100%;
+    height: 30px;
+    background: var(--primary-color);
+    color: #fff;
+    border: 1px solid var(--primary-btn-border);
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: var(--ui-font);
+    cursor: default;
+    margin-top: 12px;
+    transition: opacity 0.15s ease;
+  }
+  :root[data-theme="dark"] .btn-primary { color: #1c2226; }
+  .btn-primary:hover { opacity: 0.92; }
+</style>
+</head>
+<body>
+<div class="app translate-on" id="app">
+
+  <!-- Toolbar -->
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <div class="traffic" aria-hidden="true"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <button class="btn-icon" id="sidebarBtn" title="Toggle outline" aria-label="Toggle outline">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg>
+      </button>
+      <button class="btn-icon" title="Open file" aria-label="Open file">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4.5h4l1.2 1.5h7.8v7a1 1 0 0 1-1 1H2.5a1 1 0 0 1-1-1z"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar-center">
+      <span class="doc-title">Attention Routing in Sparse Transformers.pdf<span class="doc-page">3 / 14</span></span>
+    </div>
+
+    <div class="toolbar-right">
+      <div class="search-wrap">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>
+        <input class="search-input" type="text" placeholder="Search in document" value="attention" aria-label="Search in document" />
+        <span class="search-count">2/9</span>
+      </div>
+
+      <button class="translate-toggle on" id="translateBtn" aria-pressed="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 4h6M5 2v2c0 3-1.5 5-3 6"/><path d="M3.5 6.5C5 8 6.5 8.8 8 9"/><path d="M9 14l2.5-6 2.5 6M9.8 12.2h3.4"/></svg>
+        译文 中文
+      </button>
+
+      <button class="btn-icon" id="settingsBtn" title="Settings / API key" aria-label="Settings">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.2v2M8 12.8v2M1.2 8h2M12.8 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M12.8 3.2l-1.4 1.4M4.6 11.4l-1.4 1.4"/></svg>
+      </button>
+
+      <button class="btn-icon" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+        <svg id="themeIcon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M13.5 9.2A5.2 5.2 0 0 1 6.8 2.5 5.5 5.5 0 1 0 13.5 9.2z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Settings popover -->
+  <div class="popover" id="settingsPop" role="dialog" aria-label="Settings">
+    <h4>Translation</h4>
+    <p class="sub">Bilingual side-by-side · pages cached locally</p>
+    <label class="field-label" for="model">Model</label>
+    <select class="text-input" id="model">
+      <option>Claude · accurate (academic)</option>
+      <option>GPT-4o · fast</option>
+      <option>DeepSeek · economical</option>
+    </select>
+    <label class="field-label" for="apikey">API Key</label>
+    <input class="text-input" id="apikey" type="password" value="sk-ant-•••••••••••••••••" />
+    <hr class="pop-divider" />
+    <label class="field-label" for="target">Target language</label>
+    <select class="text-input" id="target">
+      <option>简体中文 (Simplified Chinese)</option>
+      <option>繁體中文 (Traditional Chinese)</option>
+      <option>日本語</option>
+    </select>
+    <button class="btn-primary">Save</button>
+  </div>
+
+  <!-- Body -->
+  <div class="body">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <span class="sidebar-tab">Files</span>
+        <span class="sidebar-tab active">Outline</span>
+      </div>
+      <nav class="outline">
+        <div class="outline-label">Contents</div>
+        <div class="sidebar-item">Abstract<span class="pg">1</span></div>
+        <div class="sidebar-item">1 &nbsp;Introduction<span class="pg">1</span></div>
+        <div class="sidebar-item lvl2">1.1 &nbsp;Motivation<span class="pg">2</span></div>
+        <div class="sidebar-item lvl2">1.2 &nbsp;Contributions<span class="pg">2</span></div>
+        <div class="sidebar-item active">2 &nbsp;Related Work<span class="pg">3</span></div>
+        <div class="sidebar-item lvl2">2.1 &nbsp;Sparse Attention<span class="pg">3</span></div>
+        <div class="sidebar-item lvl2">2.2 &nbsp;Routing Mechanisms<span class="pg">4</span></div>
+        <div class="sidebar-item">3 &nbsp;Method<span class="pg">5</span></div>
+        <div class="sidebar-item lvl2">3.1 &nbsp;Router Network<span class="pg">5</span></div>
+        <div class="sidebar-item lvl3">3.1.1 &nbsp;Top-k Gating<span class="pg">6</span></div>
+        <div class="sidebar-item lvl2">3.2 &nbsp;Training Objective<span class="pg">7</span></div>
+        <div class="sidebar-item">4 &nbsp;Experiments<span class="pg">9</span></div>
+        <div class="sidebar-item">5 &nbsp;Conclusion<span class="pg">13</span></div>
+        <div class="sidebar-item">References<span class="pg">13</span></div>
+      </nav>
+    </aside>
+
+    <!-- Reader -->
+    <div class="reader">
+
+      <!-- PDF page (original / English) -->
+      <main class="page-gutter">
+        <article class="pdf-page">
+          <h1 class="pdf-title">Attention Routing in Sparse Transformers:<br/>Toward Efficient Long-Context Reasoning</h1>
+          <div class="pdf-authors">Maya R. Lindqvist&nbsp;&nbsp; Daniel Okonkwo&nbsp;&nbsp; Hiroshi Tanaka&nbsp;&nbsp; Elena Vasquez</div>
+          <div class="pdf-affil">Institute for Computational Language Systems, ETH Zürich</div>
+
+          <div class="pdf-abstract-label">Abstract</div>
+          <p class="pdf-abstract">
+            Transformer models excel at sequence modeling but scale quadratically with input length,
+            making long-context reasoning prohibitively expensive. We introduce <i>Attention Routing</i>,
+            a learned gating mechanism that dynamically directs each query token to a sparse subset of
+            key–value pairs. On four long-document benchmarks, our method matches dense attention quality
+            while reducing FLOPs by up to 71%, and remains stable when context length grows beyond 64k tokens.
+          </p>
+
+          <h2 class="pdf-h2">2&nbsp;&nbsp;Related Work</h2>
+          <p class="pdf-body">
+            Prior efforts to reduce the cost of self-attention fall broadly into two families. Fixed-pattern
+            methods restrict each token to a predetermined neighborhood, such as local windows or strided blocks,
+            trading expressiveness for predictable memory. Content-based methods instead select which tokens
+            interact at runtime, but typically incur an auxiliary clustering or sorting step whose overhead
+            grows with the sequence.
+          </p>
+          <p class="pdf-body">
+            Our work is most closely related to mixture-of-experts routing, yet differs in a crucial respect:
+            we route within the attention operation itself rather than across feed-forward experts. This lets the
+            model preserve a single, shared representation space while still confining the costly softmax to a
+            small, query-dependent candidate set.
+          </p>
+
+          <div class="pdf-figure">
+            <div class="fig-box" aria-hidden="true">
+              <div class="fig-bar" style="height:46%"></div>
+              <div class="fig-bar" style="height:62%"></div>
+              <div class="fig-bar" style="height:88%"></div>
+              <div class="fig-bar" style="height:55%"></div>
+              <div class="fig-bar" style="height:73%"></div>
+            </div>
+            <p class="fig-caption"><b>Figure 2.</b> FLOPs versus context length across attention variants. Attention Routing (dark bars) sustains near-linear cost while dense attention grows quadratically beyond 16k tokens.</p>
+          </div>
+
+          <div class="page-foot"><span>Lindqvist et al., 2026</span><span>3</span></div>
+        </article>
+      </main>
+
+      <!-- Translation (Chinese) -->
+      <aside class="translation-panel">
+        <span class="tr-tag"><span class="dot"></span>AI 译文 · 已缓存第 3 页</span>
+
+        <h2 class="tr-title">稀疏 Transformer 中的注意力路由：<br/>迈向高效的长上下文推理</h2>
+        <div class="tr-authors">Maya R. Lindqvist&nbsp;&nbsp;Daniel Okonkwo&nbsp;&nbsp;Hiroshi Tanaka&nbsp;&nbsp;Elena Vasquez</div>
+        <div class="tr-affil">苏黎世联邦理工学院 计算语言系统研究所</div>
+
+        <div class="tr-abstract-label">摘要</div>
+        <p class="tr-abstract align">
+          Transformer 模型在序列建模方面表现出色，但其计算开销随输入长度呈二次方增长，
+          这使得长上下文推理的成本高得令人望而却步。我们提出了<i>注意力路由</i>（Attention Routing），
+          一种可学习的门控机制，能够动态地将每个查询词元导向键值对中一个稀疏的子集。
+          在四个长文档基准测试中，我们的方法在质量上可与稠密注意力相媲美，同时将浮点运算量（FLOPs）
+          最多降低 71%，并且在上下文长度超过 64k 词元时依然保持稳定。
+        </p>
+
+        <h3 class="tr-h2">2&nbsp;&nbsp;相关工作</h3>
+        <p class="tr-body align">
+          以往降低自注意力开销的尝试大致可分为两类。固定模式方法将每个词元限制在一个预先确定的邻域内，
+          例如局部窗口或跨步分块，以牺牲表达能力来换取可预测的内存占用。基于内容的方法则在运行时
+          动态选择哪些词元参与交互，但通常会引入额外的聚类或排序步骤，其开销会随序列长度而增长。
+        </p>
+
+        <div class="tr-streaming" aria-live="polite">
+          <span class="streaming-label"><span class="dot"></span>正在翻译第 3 段…</span>
+          <div class="skel-line w90"></div>
+          <div class="skel-line w90"></div>
+          <div class="skel-line w80"></div>
+          <div class="skel-line w60"></div>
+        </div>
+
+        <p class="tr-caption align"><b>图 2.</b> 不同注意力变体在浮点运算量与上下文长度之间的关系。注意力路由（深色柱）维持了近乎线性的开销，而稠密注意力在超过 16k 词元后则呈二次方增长。</p>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var app = document.getElementById('app');
+
+    // Respect prefers-color-scheme on load
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      root.setAttribute('data-theme', 'dark');
+    }
+
+    function setThemeIcon() {
+      var dark = root.getAttribute('data-theme') === 'dark';
+      var icon = document.getElementById('themeIcon');
+      if (dark) {
+        // sun
+        icon.innerHTML = '<circle cx="8" cy="8" r="3"/><path d="M8 .8v2M8 13.2v2M.8 8h2M13.2 8h2M2.8 2.8l1.4 1.4M11.8 11.8l1.4 1.4M13.2 2.8l-1.4 1.4M4.2 11.8l-1.4 1.4"/>';
+      } else {
+        // moon
+        icon.innerHTML = '<path d="M13.5 9.2A5.2 5.2 0 0 1 6.8 2.5 5.5 5.5 0 1 0 13.5 9.2z"/>';
+      }
+    }
+    setThemeIcon();
+
+    document.getElementById('themeBtn').addEventListener('click', function () {
+      var dark = root.getAttribute('data-theme') === 'dark';
+      root.setAttribute('data-theme', dark ? 'light' : 'dark');
+      setThemeIcon();
+    });
+
+    // Sidebar collapse
+    document.getElementById('sidebarBtn').addEventListener('click', function () {
+      app.classList.toggle('sidebar-collapsed');
+      this.classList.toggle('active', !app.classList.contains('sidebar-collapsed'));
+    });
+    document.getElementById('sidebarBtn').classList.add('active');
+
+    // Translate toggle
+    var tBtn = document.getElementById('translateBtn');
+    tBtn.addEventListener('click', function () {
+      var on = app.classList.toggle('translate-off');
+      tBtn.classList.toggle('on', !on);
+      tBtn.setAttribute('aria-pressed', String(!on));
+    });
+
+    // Settings popover
+    var pop = document.getElementById('settingsPop');
+    var sBtn = document.getElementById('settingsBtn');
+    sBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      pop.classList.toggle('open');
+      sBtn.classList.toggle('active', pop.classList.contains('open'));
+    });
+    document.addEventListener('click', function (e) {
+      if (!pop.contains(e.target) && e.target !== sBtn) {
+        pop.classList.remove('open');
+        sBtn.classList.remove('active');
+      }
+    });
+
+    // Synced-scroll feel: outline rows mark active
+    var items = document.querySelectorAll('.outline .sidebar-item');
+    items.forEach(function (it) {
+      it.addEventListener('click', function () {
+        items.forEach(function (x) { x.classList.remove('active'); });
+        it.classList.add('active');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

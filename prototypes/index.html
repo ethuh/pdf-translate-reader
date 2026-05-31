@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype Comparison Gallery</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card-bg: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #e3e5e9;
+    --neutral-accent: #4b5563;
+    --shadow: 0 1px 3px rgba(16,24,40,0.06), 0 8px 24px rgba(16,24,40,0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  header.page-head {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 24px 8px;
+  }
+  header.page-head h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  header.page-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 640px;
+  }
+  .grid {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 720px)  { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-head {
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card-head h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.005em;
+  }
+  .score {
+    flex: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--neutral-accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .score small {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .score-bar {
+    margin-top: 10px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .score-bar > i {
+    display: block;
+    height: 100%;
+    background: var(--neutral-accent);
+    border-radius: 999px;
+  }
+  .desc {
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #3a4047;
+    line-height: 1.55;
+    border-bottom: 1px solid var(--line);
+  }
+  .preview {
+    position: relative;
+    background: #fafafa;
+    border-bottom: 1px solid var(--line);
+    height: 280px;
+    overflow: hidden;
+  }
+  .preview iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 250%;
+    height: 250%;
+    border: 0;
+    transform: scale(0.4);
+    transform-origin: top left;
+    pointer-events: none;
+  }
+  .preview-shield {
+    position: absolute;
+    inset: 0;
+    cursor: default;
+  }
+  .card-foot {
+    padding: 14px 18px;
+    margin-top: auto;
+  }
+  .open-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 14px;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .open-btn:hover {
+    background: #f7f8fa;
+    border-color: #d4d7dd;
+  }
+  .open-btn svg { flex: none; }
+  footer.page-foot {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 8px 24px 48px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <header class="page-head">
+    <h1>PDF Reader Prototype Comparison</h1>
+    <p>Three style directions for a PDF reader with AI translation, shown side by side with fidelity scores and live previews. Open any prototype for the full-resolution view.</p>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <footer class="page-foot">Previews are scaled to fit. Interactions are disabled in the gallery — open a prototype to use it.</footer>
+
+  <script>
+    const PROTOTYPES = [
+      {
+        name: "Typora",
+        file: "typora.html",
+        fidelityScore: 78,
+        verdict: "A high-fidelity Typora skin in its bones: verbatim color tokens, 1px hairline region separation, and a single soft shadow reserved for the white PDF sheet. Chrome recedes into muted text-label tabs and chromeless icon buttons with disciplined accent saturation."
+      },
+      {
+        name: "macOS 26 Liquid Glass",
+        file: "liquid-glass.html",
+        fidelityScore: 72,
+        verdict: "A competent, guide-literate take on macOS 26 Liquid Glass: correct token system, the load-bearing inset specular top edge, saturate(180%) blur material, capsule controls, near-solid reading surfaces, and springy easing. Reads as faithful glassmorphism a couple of soul-level touches short of true Tahoe."
+      },
+      {
+        name: "Claude Desktop",
+        file: "claude-desktop.html",
+        fidelityScore: 82,
+        verdict: "Unmistakably Claude: warm cream canvas (never white, never terminal-black), the serif-reading / sans-chrome split, hairline separation with a single shadow on the PDF paper, and near-square paper against rounded chrome. Clay accent used sparingly on the active rail, focus ring, and toggled controls."
+      }
+    ];
+
+    const grid = document.getElementById("grid");
+    PROTOTYPES.forEach(p => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="title-row">
+            <h2>${p.name}</h2>
+            <div class="score">${p.fidelityScore}<small>/100</small></div>
+          </div>
+          <div class="score-bar"><i style="width:${p.fidelityScore}%"></i></div>
+        </div>
+        <p class="desc">${p.verdict}</p>
+        <div class="preview">
+          <iframe src="./${p.file}" title="${p.name} preview" loading="lazy" scrolling="no"></iframe>
+          <div class="preview-shield"></div>
+        </div>
+        <div class="card-foot">
+          <a class="open-btn" href="./${p.file}" target="_blank" rel="noopener">
+            Open prototype
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6 3h7v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M13 3 6.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M11 9.5V13H3V5h3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>
